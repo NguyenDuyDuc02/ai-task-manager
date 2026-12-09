@@ -4,13 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Task;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
 {
-    public function summary()
+    public function summary(Request $request)
     {
-        $tasks = Task::query();
+        $tasks = Task::query()->where('user_id', $request->user()->id);
 
         return response()->json([
             'total' => (clone $tasks)->count(),

@@ -12,6 +12,7 @@ class TaskController extends Controller
     public function index(Request $request)
     {
         return Task::query()
+            ->where('user_id', $request->user()->id)
             ->when($request->date, fn ($q, $date) => $q->whereDate('due_at', $date))
             ->when($request->status, fn ($q, $status) => $q->where('status', $status))
             ->latest()
@@ -20,18 +21,20 @@ class TaskController extends Controller
 
     public function store(StoreTaskRequest $request)
     {
-        $task = Task::create($request->validated() + ['user_id' => 1]);
+        $task = Task::create($request->validated() + ['user_id' => $request->user()->id]);
 
         return response()->json(['data' => $task], 201);
     }
 
-    public function show(Task $task)
+    public function show(Request $request, Task $task)
     {
+        abort_unless($task->user_id === $request->user()->id, 404);
         return response()->json(['data' => $task->load('events')]);
     }
 
     public function update(StoreTaskRequest $request, Task $task)
     {
+        abort_unless($task->user_id === $request->user()->id, 404);
         $old = $task->toArray();
         $task->update($request->validated());
         $task->events()->create([
@@ -43,15 +46,17 @@ class TaskController extends Controller
         return response()->json(['data' => $task->fresh()]);
     }
 
-    public function destroy(Task $task)
+    public function destroy(Request $request, Task $task)
     {
+        abort_unless($task->user_id === $request->user()->id, 404);
         $task->delete();
 
         return response()->json(['success' => true]);
     }
 
-    public function complete(Task $task)
+    public function complete(Request $request, Task $task)
     {
+        abort_unless($task->user_id === $request->user()->id, 404);
         $old = $task->toArray();
         $task->update(['status' => 'done']);
         $task->events()->create([

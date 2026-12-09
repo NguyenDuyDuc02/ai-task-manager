@@ -32,28 +32,30 @@ class AgentService
         ]);
 
         $context = $this->memory->build($conversation, $userId);
-        $result = $this->ai->proposePlan($input['message'], $context);
+        $result = $this->ai->proposePlan($input['message'], $context, $input['model'] ?? null);
+
+        $hasProposal = is_array($result['proposal'] ?? null) && !empty($result['proposal']['tasks']);
 
         AgentMessage::create([
             'conversation_id' => $conversation->id,
             'role' => 'assistant',
-            'content' => $result['message'] ?? 'Plan proposal created.',
-            'tool_calls' => $result['proposal'] ?? null,
+            'content' => $result['message'] ?? 'Đã xử lý yêu cầu.',
+            'tool_calls' => $hasProposal ? $result['proposal'] : null,
         ]);
 
-        // MVP: keep proposed write operations pending until explicit confirmation.
+        // Keep proposed write operations pending only when the assistant proposed a plan.
         $conversation->update([
-            'context' => array_merge($conversation->context ?? [], [
-                'pending_proposal' => $result['proposal'] ?? null,
-            ]),
+            'context' => $hasProposal
+                ? array_merge($conversation->context ?? [], ['pending_proposal' => $result['proposal']])
+                : [],
         ]);
 
         return [
             'success' => true,
             'conversation_id' => $conversation->id,
-            'status' => 'awaiting_confirmation',
-            'message' => $result['message'] ?? 'Please review the proposed plan.',
-            'proposal' => $result['proposal'] ?? [],
+            'status' => $hasProposal ? 'awaiting_confirmation' : 'replied',
+            'message' => $result['message'] ?? '',
+            'proposal' => $hasProposal ? $result['proposal'] : null,
         ];
     }
 

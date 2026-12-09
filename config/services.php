@@ -1,7 +1,6 @@
 <?php
 
 return [
-
     /*
     |--------------------------------------------------------------------------
     | Third Party Services
@@ -33,6 +32,13 @@ return [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
+    ],
+
+    'ai' => [
+        'provider' => env('AI_PROVIDER', 'local'),
+        'api_key' => env('AI_API_KEY'),
+        'model' => env('AI_MODEL', 'gemini-3.5-flash-lite'),
+        'max_tool_rounds' => (int) env('AI_MAX_TOOL_ROUNDS', 5),
     ],
 
 ];
